@@ -1,0 +1,100 @@
+{
+  "batch_id": "3bb8f62f-c9a7-4963-bb0e-fcfa34ab2b08",
+  "mode": "full",
+  "dry_run": false,
+  "force": false,
+  "db_dialect": "mysql",
+  "storage_backend": "local",
+  "status": "SUCCESS",
+  "timings_ms": {
+    "extract": 77.14,
+    "bronze": 9.75,
+    "validate": 1320.38,
+    "transform": 270.81,
+    "silver_load": 1618.12,
+    "gold_refresh": 969.93,
+    "total_pipeline": 5239.95
+  },
+  "source_file_name": "zomato_cleaned.csv",
+  "source_file_hash": "f00c5c9edcbe8f741772f5bc983d988d6d05b4ea63a22ef5652fc8319ee81655",
+  "source_file_size": 2175292,
+  "extracted_rows": 9550,
+  "bronze": {
+    "status": "STORED",
+    "backend": "local",
+    "uri": "C:\\Users\\alika\\Desktop\\Study\\DEPI\\etl\\global_restaurant_explorer_etl\\data\\bronze\\zomato\\2026\\11\\28\\batch_3bb8f62f-c9a7-4963-bb0e-fcfa34ab2b08\\zomato_cleaned.csv",
+    "metadata_uri": "C:\\Users\\alika\\Desktop\\Study\\DEPI\\etl\\global_restaurant_explorer_etl\\data\\bronze\\zomato\\2026\\11\\28\\batch_3bb8f62f-c9a7-4963-bb0e-fcfa34ab2b08\\metadata.json"
+  },
+  "accepted_rows": 9550,
+  "rejected_rows": 0,
+  "data_quality": {
+    "total_issues": 511,
+    "issues_by_severity": {
+      "INFO": 14,
+      "WARNING": 497,
+      "ERROR": 0,
+      "CRITICAL": 0
+    },
+    "issues_by_type": {
+      "MISSING_CUISINES": 9,
+      "MISSING_COORDINATES": 497,
+      "DUPLICATE_CUISINE_IN_ROW": 5
+    },
+    "exact_duplicates": 0,
+    "duplicate_restaurant_ids": 0
+  },
+  "silver_transform": {
+    "countries": 15,
+    "cities": 141,
+    "locations": 9453,
+    "rating_tiers": 6,
+    "restaurants": 9550,
+    "cuisines": 145,
+    "restaurant_cuisines": 19703
+  },
+  "silver_load": {
+    "staging_upserted": 9550,
+    "countries_inserted": 0,
+    "cities_inserted": 0,
+    "locations_inserted": 0,
+    "rating_tiers_inserted": 0,
+    "restaurants_inserted": 0,
+    "restaurants_updated": 0,
+    "restaurants_unchanged": 9550,
+    "cuisines_inserted": 0,
+    "restaurant_cuisines_inserted": 0,
+    "restaurant_cuisines_deleted": 0,
+    "table_counts": {
+      "stg_zomato_cleaned": 9550,
+      "countries": 15,
+      "cities": 141,
+      "locations": 9453,
+      "rating_tiers": 6,
+      "restaurants": 9550,
+      "cuisines": 145,
+      "restaurant_cuisines": 19703
+    }
+  },
+  "gold_layer": {
+    "views_verified": {
+      "v_restaurant_explorer": 9550,
+      "gold_restaurant_search": 9550,
+      "gold_city_restaurant_stats": 141,
+      "gold_country_restaurant_stats": 15,
+      "gold_cuisine_stats": 145,
+      "gold_price_range_stats": 4,
+      "gold_rating_distribution": 33,
+      "gold_geographic_coverage": 141
+    },
+    "query_timings_ms": {
+      "v_restaurant_explorer": 54.93,
+      "gold_restaurant_search": 360.16,
+      "gold_city_restaurant_stats": 98.78,
+      "gold_country_restaurant_stats": 124.98,
+      "gold_cuisine_stats": 140.65,
+      "gold_price_range_stats": 30.17,
+      "gold_rating_distribution": 28.59,
+      "gold_geographic_coverage": 74.48
+    }
+  }
+}
