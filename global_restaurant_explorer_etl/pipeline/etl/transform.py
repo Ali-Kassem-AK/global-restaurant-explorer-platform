@@ -45,7 +45,9 @@ class TransformedSilverData:
     restaurant_cuisines: List[Tuple[int, str]]
 
 
-def _quantize_str(val: str, places: int) -> Optional[str]:
+def _quantize_str(val: Optional[str], places: int) -> Optional[str]:
+    if val is None or pd.isna(val):
+        return None
     s = str(val).strip()
     if s == "":
         return None
@@ -56,7 +58,7 @@ def _quantize_str(val: str, places: int) -> Optional[str]:
 
 def split_cuisines(raw_cuisines: Optional[str]) -> List[str]:
     """Split comma-separated cuisines, trim whitespace, drop empties, and deduplicate preserving order."""
-    if raw_cuisines is None:
+    if raw_cuisines is None or pd.isna(raw_cuisines):
         return []
     s = str(raw_cuisines).strip()
     if not s:
@@ -101,7 +103,9 @@ def transform_to_silver(valid_df: pd.DataFrame) -> TransformedSilverData:
         df[col] = df[col].astype(str).str.strip()
 
     # Preserve NULL for missing cuisines
-    df["cuisines"] = df["cuisines"].apply(lambda x: None if str(x).strip() == "" else str(x).strip())
+    df["cuisines"] = df["cuisines"].apply(
+        lambda x: None if (x is None or pd.isna(x) or str(x).strip() == "") else str(x).strip()
+    )
 
     # Exact numeric & decimal formatting (preserving precision)
     df["restaurant_id"] = df["restaurant_id"].astype(str).str.strip().astype(int)
@@ -134,8 +138,8 @@ def transform_to_silver(valid_df: pd.DataFrame) -> TransformedSilverData:
             str(r.address),
             str(r.locality),
             str(r.locality_verbose),
-            r.longitude,
-            r.latitude,
+            None if pd.isna(r.longitude) else str(r.longitude),
+            None if pd.isna(r.latitude) else str(r.latitude),
         )
         for r in df[
             ["country_code", "city", "address", "locality", "locality_verbose", "longitude", "latitude"]

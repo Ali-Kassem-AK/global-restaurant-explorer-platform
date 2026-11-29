@@ -362,25 +362,23 @@ def render_restaurant_card(row: Any, key_prefix: str, show_actions: bool = True)
     src = html.escape(str(r.get("source") or "dataset"))
     dist_badge = f'<span class="pill pill-loc">{r["straight_line_km"]} km straight-line</span>' if "straight_line_km" in r and pd.notna(r["straight_line_km"]) else ""
 
-    st.markdown(
-        f"""
-        <div class="rest-card">
-            <div class="rest-head">
-                <h4 class="rest-name">{name}</h4>
-                <span class="pill pill-rating">{rating}{html.escape(votes)}</span>
-            </div>
-            <div style="margin-bottom:8px;">
-                <span class="pill pill-cost">{html.escape(_fmt_cost(r))}</span>
-                <span class="pill pill-loc">📍 {loc}</span>
-                {dist_badge}
-                <span class="pill pill-src">{src}</span>
-            </div>
-            <div style="color:#E2E8F0;font-size:0.86rem;margin-bottom:3px;"><b>Cuisines:</b> {cuis}</div>
-            <div style="color:#94A3B8;font-size:0.8rem;">{addr}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    card_html = (
+        '<div class="rest-card">'
+        '<div class="rest-head">'
+        f'<h4 class="rest-name">{name}</h4>'
+        f'<span class="pill pill-rating">{rating}{html.escape(votes)}</span>'
+        '</div>'
+        '<div style="margin-bottom:8px;">'
+        f'<span class="pill pill-cost">{html.escape(_fmt_cost(r))}</span>'
+        f'<span class="pill pill-loc">📍 {loc}</span>'
+        f'{dist_badge}'
+        f'<span class="pill pill-src">{src}</span>'
+        '</div>'
+        f'<div style="color:#E2E8F0;font-size:0.86rem;margin-bottom:3px;"><b>Cuisines:</b> {cuis}</div>'
+        f'<div style="color:#94A3B8;font-size:0.8rem;">{addr}</div>'
+        '</div>'
     )
+    st.markdown(card_html, unsafe_allow_html=True)
 
     if show_actions:
         a1, a2, a3, a4 = st.columns(4)

@@ -12,10 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
-try:
-    from huggingface_hub import InferenceClient
-except ImportError:
-    InferenceClient = None
+import requests
 
 
 def get_secret(key: str, default: Optional[str] = None) -> Optional[str]:
@@ -45,7 +42,7 @@ class SearchParams(BaseModel):
 class ConciergeAction(BaseModel):
     intent: Literal["search", "compare", "itinerary", "nearby", "culture"] = "search"
     params: SearchParams = Field(default_factory=SearchParams)
-    stop_count: int = Field(default=3, ge=2, le=6)
+    stop_count: int = Field(default=3, ge=2, le=8)
     radius_km: float = Field(default=5.0, ge=0.5, le=25.0)
     sort_by: Literal["rating", "votes", "cost_low", "cost_high", "name"] = "rating"
     target_country: Optional[str] = None
@@ -513,25 +510,27 @@ class RestaurantService:
 
 
 # ---------------------------------------------------------
-# 6. Action-Oriented AI Concierge (Hugging Face + Fallback)
+# 6. Action-Oriented AI Concierge (Groq LLM + Fallback)
 # ---------------------------------------------------------
 class NLPService:
+    GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+
     def __init__(self, service: RestaurantService):
         self.service = service
-        self.hf_token = get_secret("HF_TOKEN")
-        self.model_id = get_secret("HF_MODEL_ID", "Qwen/Qwen3.8-27B")
-        self.client = InferenceClient(api_key=self.hf_token) if (InferenceClient and self.hf_token) else None
+        self.groq_api_key = get_secret("GROQ_API_KEY")
+        self.model_id = get_secret("GROQ_MODEL_ID", "qwen/qwen3.8-27b")
+        self.client = self.groq_api_key if self.groq_api_key else None
 
     def parse_prompt(self, user_prompt: str) -> Tuple[SearchParams, str]:
         """Backward-compatible parameter extractor. Never executes raw SQL."""
         if self.client is not None:
             try:
-                return self._parse_with_huggingface(user_prompt), f"Hugging Face LLM ({self.model_id})"
+                return self._parse_with_groq(user_prompt), f"Groq LLM ({self.model_id})"
             except Exception as e:
-                return self._parse_rule_based(user_prompt), f"Rule-Based Fallback (HF Error: {e})"
+                return self._parse_rule_based(user_prompt), f"Rule-Based Fallback (Groq Error: {e})"
         return self._parse_rule_based(user_prompt), "Rule-Based Fallback Parser"
 
-    def _parse_with_huggingface(self, user_prompt: str) -> SearchParams:
+    def _parse_with_groq(self, user_prompt: str) -> SearchParams:
         opts = self.service.get_filter_options()
         cities = self.service.get_cities()
         system_prompt = (
@@ -539,24 +538,38 @@ class NLPService:
             '{"country": str|null, "city": str|null, "locality": str|null, "cuisines": [str], '
             '"min_rating": float|null, "max_cost_for_two": float|null, "needs_clarification": str|null}\n'
             f"Valid countries: {opts['countries']}\n"
-            f"Valid cities: {cities[:120]}\n"
-            f"Valid cuisines: {opts['cuisines'][:120]}\n"
-            "Do not invent values. Do not output markdown or explanations."
+            f"Valid cities: {cities}\n"
+            f"Valid cuisines: {opts['cuisines']}\n"
+            "Map everyday food words to the closest matching Valid cuisines (e.g., 'fish' -> ['Seafood'], 'pasta' -> ['Italian']). "
+            "ONLY set needs_clarification if the user explicitly names a city or country that is NOT in Valid countries or Valid cities "
+            "(explain politely that the location is not in the 15-country dataset and suggest a few available countries/cities). "
+            "In ALL other cases (including cuisine-only queries like 'i want to eat fish' or general requests like 'give me examples'), "
+            "set needs_clarification to null — NEVER ask the user to 'Please specify' a city, cuisine, or budget. "
+            "Do not invent values outside the valid lists. Output ONLY the JSON object."
         )
-        response = self.client.chat.completions.create(
-            model=self.model_id,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            max_tokens=800,
-            temperature=0.0,
+        resp = requests.post(
+            self.GROQ_API_URL,
+            headers={
+                "Authorization": f"Bearer {self.groq_api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": self.model_id,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "temperature": 0.0,
+                "max_tokens": 1024,
+            },
+            timeout=20,
         )
-        raw_content = response.choices[0].message.content.strip()
+        resp.raise_for_status()
+        raw_content = resp.json()["choices"][0]["message"]["content"].strip()
         raw_content = re.sub(r"<think>.*?</think>", "", raw_content, flags=re.DOTALL).strip()
         json_match = re.search(r"\{.*\}", raw_content, re.DOTALL)
         if not json_match:
-            raise ValueError("No JSON object returned by LLM")
+            raise ValueError("No JSON object returned by Groq LLM")
         data = json.loads(json_match.group(0))
         return SearchParams(**data)
 
@@ -608,7 +621,7 @@ class NLPService:
         params, engine_used = self.parse_prompt(user_prompt)
 
         # 1. Detect high-level action intent
-        if any(w in text_lower for w in ["itinerary", "journey", "food trip", "one-day", "route", "plan a"]):
+        if any(w in text_lower for w in ["itinerary", "journey", "food trip", "one-day", "route", "plan", "stop", "holiday", "vacation", "trip"]):
             intent = "itinerary"
         elif any(w in text_lower for w in ["compare", "cheapest", "best value", "which one", "most affordable"]):
             intent = "compare"
@@ -620,7 +633,7 @@ class NLPService:
             intent = "search"
 
         sort_by = "cost_low" if any(w in text_lower for w in ["cheap", "affordable", "budget", "cheapest"]) else "rating"
-        stop_match = re.search(r"\b([2-6])\s*(?:stops|restaurants|places)\b", text_lower)
+        stop_match = re.search(r"\b([2-8])\s*(?:stops?|restaurants?|places?|days?|nights?|meals?|spots?)\b", text_lower)
         stop_count = int(stop_match.group(1)) if stop_match else 3
 
         action = ConciergeAction(
@@ -643,7 +656,7 @@ class NLPService:
             best = top.iloc[0]
             msg = (
                 f"Compared your previous {len(last_results)} results. "
-                f"**{best['name']}** ({best['city']}) leads with ★ {best['rating']} "
+                f"**{best['name']}** ({best['city']}) leads with rating {best['rating']} "
                 f"and {int(best['avg_cost_for_two']):,} {best['currency']} for two."
             )
             return {"intent": "compare", "engine": engine_used, "params": params, "message": msg, "results": top, "itinerary": None, "culture": None}
@@ -681,8 +694,26 @@ class NLPService:
             return {"intent": "itinerary", "engine": engine_used, "params": params, "message": msg, "results": stops, "itinerary": stops, "culture": None}
 
         # Default: validated restaurant search
-        if params.needs_clarification:
-            return {"intent": "search", "engine": engine_used, "params": params, "message": params.needs_clarification, "results": pd.DataFrame(), "itinerary": None, "culture": None}
+        has_any_filter = any([
+            params.country,
+            params.city,
+            params.locality,
+            params.cuisines,
+            params.min_rating is not None,
+            params.max_cost_for_two is not None,
+            params.search_query,
+        ])
+        if params.needs_clarification and not has_any_filter:
+            return {
+                "intent": "search",
+                "engine": engine_used,
+                "params": params,
+                "message": params.needs_clarification,
+                "results": pd.DataFrame(),
+                "itinerary": None,
+                "culture": None,
+            }
+        params.needs_clarification = None
 
         results = self.service.search_restaurants(params, sort_by=action.sort_by)
         msg = f"Found **{len(results):,}** matching restaurants." if not results.empty else "No restaurants matched those exact filters. Try relaxing the rating or cuisine."
