@@ -25,7 +25,6 @@ APP_VERSION = "v3.0"
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="EatoSphere — Global Culinary Intelligence",
-    page_icon="🌐",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -354,7 +353,7 @@ def render_empty(title: str, desc: str) -> None:
 def render_restaurant_card(row: Any, key_prefix: str, show_actions: bool = True) -> None:
     r = _row_to_dict(row)
     name = html.escape(str(r.get("name") or "Unnamed"))
-    rating = f"★ {float(r['rating']):.1f}" if pd.notna(r.get("rating")) else "★ N/A"
+    rating = f"{float(r['rating']):.1f} / 5" if pd.notna(r.get("rating")) else "N/A"
     votes = f" ({int(r['votes']):,} votes)" if pd.notna(r.get("votes")) and int(r["votes"]) > 0 else ""
     loc = html.escape(f"{r.get('locality', 'N/A')}, {r.get('city', 'N/A')} · {r.get('country', 'N/A')}")
     cuis = html.escape(str(r.get("cuisines") or "Various"))
@@ -370,7 +369,7 @@ def render_restaurant_card(row: Any, key_prefix: str, show_actions: bool = True)
         '</div>'
         '<div style="margin-bottom:8px;">'
         f'<span class="pill pill-cost">{html.escape(_fmt_cost(r))}</span>'
-        f'<span class="pill pill-loc">📍 {loc}</span>'
+        f'<span class="pill pill-loc">{loc}</span>'
         f'{dist_badge}'
         f'<span class="pill pill-src">{src}</span>'
         '</div>'
@@ -382,17 +381,17 @@ def render_restaurant_card(row: Any, key_prefix: str, show_actions: bool = True)
 
     if show_actions:
         a1, a2, a3, a4 = st.columns(4)
-        if a1.button("🗺️ Map", key=f"{key_prefix}_map", use_container_width=True):
+        if a1.button("Map", key=f"{key_prefix}_map", use_container_width=True):
             st.session_state["selected_restaurant"] = r
             st.session_state["page"] = "Global Map Hub"
             st.rerun()
-        if a2.button("♥ Save", key=f"{key_prefix}_fav", use_container_width=True):
+        if a2.button("Save", key=f"{key_prefix}_fav", use_container_width=True):
             added = _add_unique("favorites", r, max_items=30)
             st.toast("Saved to My Saved Places" if added else "Already in Saved Places")
-        if a3.button("⚖ Compare", key=f"{key_prefix}_cmp", use_container_width=True):
+        if a3.button("Compare", key=f"{key_prefix}_cmp", use_container_width=True):
             added = _add_unique("compare_list", r, max_items=4)
             st.toast("Added to Compare (max 4)" if added else "Already in Compare or limit reached")
-        if a4.button("🧭 +Journey", key=f"{key_prefix}_jrn", use_container_width=True):
+        if a4.button("+Journey", key=f"{key_prefix}_jrn", use_container_width=True):
             added = _add_unique("journey_stops", r, max_items=8)
             st.toast("Added to Food Journey" if added else "Already in Journey or limit reached")
 
@@ -495,21 +494,21 @@ def build_plotly_map(
 # 4. Sidebar Navigation & Live System Telemetry
 # ---------------------------------------------------------
 NAV_ITEMS = [
-    ("DISCOVER", "Global Map Hub", "🌐"),
-    ("DISCOVER", "Restaurant Explorer", "🧭"),
-    ("DISCOVER", "Explore Destinations", "🏛️"),
-    ("PLAN", "Food Journey Planner", "🗺️"),
-    ("PLAN", "Saved & Compare", "⚖️"),
-    ("INTELLIGENCE", "AI Culinary Concierge", "✨"),
-    ("INTELLIGENCE", "Global Culinary Dashboard", "📊"),
-    ("PLATFORM", "Data Engineering Monitor", "🛠️"),
+    ("DISCOVER", "Global Map Hub", ""),
+    ("DISCOVER", "Restaurant Explorer", ""),
+    ("DISCOVER", "Explore Destinations", ""),
+    ("PLAN", "Food Journey Planner", ""),
+    ("PLAN", "Saved & Compare", ""),
+    ("INTELLIGENCE", "AI Culinary Concierge", ""),
+    ("INTELLIGENCE", "Global Culinary Dashboard", ""),
+    ("PLATFORM", "Data Engineering Monitor", ""),
 ]
 
 with st.sidebar:
     st.markdown(
         f"""
         <div style="padding: 4px 2px 10px 2px;">
-            <div style="font-size:1.35rem; font-weight:800; color:#FFF8EB; letter-spacing:-0.02em;">🌐 {APP_NAME}</div>
+            <div style="font-size:1.35rem; font-weight:800; color:#FFF8EB; letter-spacing:-0.02em;">{APP_NAME}</div>
             <div style="font-size:0.78rem; color:#94A3B8;">Global Culinary Intelligence · {APP_VERSION}</div>
         </div>
         """,
@@ -539,16 +538,16 @@ with st.sidebar:
     st.divider()
     st.markdown('<div class="nav-group">SYSTEM STATUS</div>', unsafe_allow_html=True)
     if service.using_mysql:
-        st.markdown('<div class="status-chip st-ok">● Azure MySQL: Connected</div>', unsafe_allow_html=True)
+        st.markdown('<div class="status-chip st-ok">Azure MySQL: Connected</div>', unsafe_allow_html=True)
     else:
-        st.markdown('<div class="status-chip st-info">● Storage: Fallback Dataset</div>', unsafe_allow_html=True)
+        st.markdown('<div class="status-chip st-info">Storage: Fallback Dataset</div>', unsafe_allow_html=True)
 
     if nlp_service.client:
-        st.markdown(f'<div class="status-chip st-ok">● AI: {html.escape(nlp_service.model_id)}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="status-chip st-ok">AI: {html.escape(nlp_service.model_id)}</div>', unsafe_allow_html=True)
     else:
-        st.markdown('<div class="status-chip st-warn">● AI: Rule-Based Fallback</div>', unsafe_allow_html=True)
+        st.markdown('<div class="status-chip st-warn">AI: Rule-Based Fallback</div>', unsafe_allow_html=True)
 
-    if st.button("🔄 Refresh Cache", key="btn_refresh_cache", use_container_width=True):
+    if st.button("Refresh Cache", key="btn_refresh_cache", use_container_width=True):
         st.session_state["cache_bust"] += 1
         st.rerun()
 
@@ -581,7 +580,7 @@ if page == "Global Map Hub":
         m_search = s1.text_input("Search Restaurant Name", placeholder="e.g. Dishoom, Zuma, Kazoku...", key="hub_name")
         show_route = s2.checkbox("Overlay Journey Route", value=bool(st.session_state["journey_stops"]), key="hub_show_route")
         if st.session_state["map_override_df"] is not None:
-            if s3.button("✖ Clear AI Map Filter", key="hub_clear_override", use_container_width=True):
+            if s3.button("Clear AI Map Filter", key="hub_clear_override", use_container_width=True):
                 st.session_state["map_override_df"] = None
                 st.session_state["map_override_label"] = None
                 st.rerun()
@@ -620,7 +619,7 @@ if page == "Global Map Hub":
     with right_col:
         st.markdown("#### Interactive Restaurant Inspector")
         if not map_df.empty:
-            labels = [f"{r['name']} ({r['city']}) — ★ {r['rating']}" for _, r in map_df.head(150).iterrows()]
+            labels = [f"{r['name']} ({r['city']}) — {r['rating']}" for _, r in map_df.head(150).iterrows()]
             chosen_lbl = st.selectbox("Select a restaurant to inspect & center map", ["— Choose —"] + labels, key="hub_pick_rest")
             if chosen_lbl != "— Choose —":
                 idx = labels.index(chosen_lbl)
@@ -631,7 +630,7 @@ if page == "Global Map Hub":
             render_restaurant_card(sel, key_prefix="hub_sel", show_actions=True)
             dir_url = build_directions_url(sel)
             if dir_url:
-                st.link_button("📍 Open Directions in Google Maps", dir_url, use_container_width=True)
+                st.link_button("Open Directions in Google Maps", dir_url, use_container_width=True)
             else:
                 st.caption("Precise navigation link unavailable (missing coordinates and address).")
 
@@ -694,10 +693,10 @@ elif page == "Restaurant Explorer":
         st.session_state["exp_name"] = d1.text_input("Restaurant Name", value=st.session_state["exp_name"], key="ex_name")
         st.session_state["exp_locality"] = d2.text_input("Locality", value=st.session_state["exp_locality"], key="ex_loc")
         st.session_state["exp_max_cost"] = d3.number_input("Max Cost / 2", min_value=0, value=int(st.session_state["exp_max_cost"]), step=50, key="ex_cost")
-        sort_map = {"rating": "★ Highest Rated", "votes": "🔥 Most Votes", "cost_low": "💰 Cost Low→High", "cost_high": "💎 Cost High→Low", "name": "🔤 Name"}
+        sort_map = {"rating": "Highest Rated", "votes": "Most Votes", "cost_low": "Cost Low to High", "cost_high": "Cost High to Low", "name": "Name"}
         st.session_state["exp_sort"] = d4.selectbox("Sort By", list(sort_map.keys()), format_func=lambda x: sort_map[x], key="ex_sort")
 
-        if st.button("↺ Reset All Filters", key="ex_reset"):
+        if st.button("Reset All Filters", key="ex_reset"):
             st.session_state.update({"exp_country": "All", "exp_city": "All", "exp_cuisines": [], "exp_rating": 0.0, "exp_name": "", "exp_locality": "", "exp_max_cost": 0, "exp_page": 1})
             st.rerun()
 
@@ -722,7 +721,7 @@ elif page == "Restaurant Explorer":
     h1.subheader(f"Found {len(res_df):,} Restaurants")
     mode = h2.radio("View", ["Cards", "Table"], horizontal=True, label_visibility="collapsed", key="ex_mode")
     if not res_df.empty:
-        h3.download_button("⬇ Export CSV", res_df.to_csv(index=False).encode("utf-8"), "eatosphere_results.csv", "text/csv", use_container_width=True)
+        h3.download_button("Export CSV", res_df.to_csv(index=False).encode("utf-8"), "eatosphere_results.csv", "text/csv", use_container_width=True)
 
     if res_df.empty:
         render_empty("No Matching Restaurants", "Try relaxing your filters or clearing your search query.")
@@ -782,17 +781,17 @@ elif page == "Explore Destinations":
         k1, k2, k3, k4 = st.columns(4)
         render_kpi(k1, "Indexed Restaurants", f"{profile['count']:,}", f"In {sel_dest}")
         render_kpi(k2, "Cities Covered", f"{profile['city_count']:,}", ", ".join(profile["top_cities"][:3]) or "N/A")
-        render_kpi(k3, "Average Rating", f"★ {profile['avg_rating']:.2f}", "Dataset Average")
+        render_kpi(k3, "Average Rating", f"{profile['avg_rating']:.2f}", "Dataset Average")
         render_kpi(k4, "Top Cuisines", str(len(profile["top_cuisines"])), ", ".join(profile["top_cuisines"][:2]) or "N/A")
 
         st.write("")
         b1, b2 = st.columns(2)
-        if b1.button(f"🧭 Explore All {sel_dest} Restaurants", use_container_width=True, type="primary"):
+        if b1.button(f"Explore All {sel_dest} Restaurants", use_container_width=True, type="primary"):
             st.session_state["exp_country"] = sel_dest
             st.session_state["exp_city"] = "All"
             st.session_state["page"] = "Restaurant Explorer"
             st.rerun()
-        if b2.button(f"🌐 Open {sel_dest} on Global Map", use_container_width=True):
+        if b2.button(f"Open {sel_dest} on Global Map", use_container_width=True):
             st.session_state["map_override_df"] = profile["df"]
             st.session_state["map_override_label"] = f"Destination: {sel_dest}"
             st.session_state["page"] = "Global Map Hub"
@@ -832,19 +831,19 @@ elif page == "Food Journey Planner":
             st.markdown(f"#### Planned Stops ({len(stops)})")
             total_straight_km = 0.0
             for i, s in enumerate(stops):
-                st.markdown(f"**Stop {i + 1}: {s.get('name')}** — {s.get('city')} (★ {s.get('rating')}, {_fmt_cost(s)})")
+                st.markdown(f"**Stop {i + 1}: {s.get('name')}** — {s.get('city')} ({s.get('rating')}, {_fmt_cost(s)})")
                 if i > 0 and is_valid_coord(stops[i - 1].get("latitude"), stops[i - 1].get("longitude")) and is_valid_coord(s.get("latitude"), s.get("longitude")):
                     leg = haversine_km(float(stops[i - 1]["latitude"]), float(stops[i - 1]["longitude"]), float(s["latitude"]), float(s["longitude"]))
                     total_straight_km += leg
-                    st.caption(f"↳ ~{leg:.2f} km straight-line from Stop {i}")
+                    st.caption(f"~{leg:.2f} km straight-line from Stop {i}")
                 c_up, c_dn, c_rm, c_dir = st.columns(4)
-                if i > 0 and c_up.button("↑", key=f"j_up_{i}", use_container_width=True):
+                if i > 0 and c_up.button("Up", key=f"j_up_{i}", use_container_width=True):
                     stops[i - 1], stops[i] = stops[i], stops[i - 1]
                     st.rerun()
-                if i < len(stops) - 1 and c_dn.button("↓", key=f"j_dn_{i}", use_container_width=True):
+                if i < len(stops) - 1 and c_dn.button("Down", key=f"j_dn_{i}", use_container_width=True):
                     stops[i + 1], stops[i] = stops[i], stops[i + 1]
                     st.rerun()
-                if c_rm.button("✖", key=f"j_rm_{i}", use_container_width=True):
+                if c_rm.button("Remove", key=f"j_rm_{i}", use_container_width=True):
                     stops.pop(i)
                     st.rerun()
                 d_url = build_directions_url(s)
@@ -853,10 +852,10 @@ elif page == "Food Journey Planner":
 
             st.info(f"Approximate total straight-line span: **{total_straight_km:.2f} km** (not road distance).")
             plan_text = "\n".join(
-                f"{i+1}. {s.get('name')} ({s.get('city')}) — {s.get('cuisines')} | ★ {s.get('rating')} | {s.get('address')}"
+                f"{i+1}. {s.get('name')} ({s.get('city')}) — {s.get('cuisines')} | Rating {s.get('rating')} | {s.get('address')}"
                 for i, s in enumerate(stops)
             )
-            st.download_button("⬇ Export Itinerary (.txt)", plan_text.encode("utf-8"), "eatosphere_journey.txt", "text/plain", use_container_width=True)
+            st.download_button("Export Itinerary (.txt)", plan_text.encode("utf-8"), "eatosphere_journey.txt", "text/plain", use_container_width=True)
             if st.button("Clear Journey", key="j_clear_all", use_container_width=True):
                 st.session_state["journey_stops"] = []
                 st.rerun()
@@ -878,12 +877,12 @@ elif page == "Saved & Compare":
         "Manage your session-saved favorites, compare restaurants side-by-side, and track your explored cuisines.",
     )
 
-    t_fav, t_cmp, t_pass = st.tabs(["♥ Saved Places", "⚖ Compare Restaurants", "🛂 Culinary Passport"])
+    t_fav, t_cmp, t_pass = st.tabs(["Saved Places", "Compare Restaurants", "Culinary Passport"])
 
     with t_fav:
         favs = st.session_state["favorites"]
         if not favs:
-            render_empty("No Saved Places Yet", "Click '♥ Save' on any restaurant card to build your session collection.")
+            render_empty("No Saved Places Yet", "Click 'Save' on any restaurant card to build your session collection.")
         else:
             st.caption("Saved places persist for your current browser session.")
             fl, fr = st.columns(2)
@@ -897,7 +896,7 @@ elif page == "Saved & Compare":
     with t_cmp:
         cmps = st.session_state["compare_list"]
         if not cmps:
-            render_empty("No Restaurants Selected for Comparison", "Click '⚖ Compare' on up to 4 restaurants to compare them side-by-side.")
+            render_empty("No Restaurants Selected for Comparison", "Click 'Compare' on up to 4 restaurants to compare them side-by-side.")
         else:
             cdf = pd.DataFrame(cmps)
             if "currency" in cdf.columns and cdf["currency"].nunique() > 1:
@@ -930,13 +929,13 @@ elif page == "AI Culinary Concierge":
 
     ex1, ex2, ex3, ex4 = st.columns(4)
     quick_prompt = None
-    if ex1.button("🍝 Italian in Cairo under 700", use_container_width=True):
+    if ex1.button("Italian in Cairo under 700", use_container_width=True):
         quick_prompt = "Find Italian restaurants in Cairo under 700"
-    if ex2.button("🍛 Top Indian in London", use_container_width=True):
+    if ex2.button("Top Indian in London", use_container_width=True):
         quick_prompt = "Top rated Indian restaurants in London"
-    if ex3.button("🗺️ 3-stop food journey in Dubai", use_container_width=True):
+    if ex3.button("3-stop food journey in Dubai", use_container_width=True):
         quick_prompt = "Build a 3 stops food journey in Dubai"
-    if ex4.button("🏛️ Food culture in Egypt", use_container_width=True):
+    if ex4.button("Food culture in Egypt", use_container_width=True):
         quick_prompt = "What traditional food culture should I try in Egypt?"
 
     user_msg = st.chat_input("Ask EatoSphere AI (e.g. 'Compare cheapest from above', 'Build a 3 stops food trip in Cairo')...")
@@ -974,13 +973,13 @@ elif page == "AI Culinary Concierge":
                 res: pd.DataFrame = p["results"]
                 if res is not None and not res.empty:
                     b_map, b_jrn = st.columns(2)
-                    if b_map.button("🌐 Send These Results to Global Map Hub", key=f"ai_to_map_{m_idx}", use_container_width=True):
+                    if b_map.button("Send These Results to Global Map Hub", key=f"ai_to_map_{m_idx}", use_container_width=True):
                         st.session_state["map_override_df"] = res
                         st.session_state["map_override_label"] = f"AI Concierge ({p['intent']})"
                         st.session_state["page"] = "Global Map Hub"
                         st.rerun()
                     if p.get("itinerary") is not None:
-                        if b_jrn.button("🗺️ Load Itinerary into Journey Planner", key=f"ai_to_jrn_{m_idx}", use_container_width=True):
+                        if b_jrn.button("Load Itinerary into Journey Planner", key=f"ai_to_jrn_{m_idx}", use_container_width=True):
                             st.session_state["journey_stops"] = [_row_to_dict(r) for _, r in p["itinerary"].iterrows()]
                             st.session_state["page"] = "Food Journey Planner"
                             st.rerun()
@@ -1008,14 +1007,14 @@ elif page == "Global Culinary Dashboard":
     render_kpi(k1, "Indexed Restaurants", f"{stats['total_restaurants']:,}", "Gold Serving Layer")
     render_kpi(k2, "Countries", f"{stats['total_countries']:,}", f"{stats['total_cities']:,} Cities")
     render_kpi(k3, "Cuisines", f"{stats['total_cuisines']:,}", "Distinct Categories")
-    render_kpi(k4, "Average Rating", f"★ {stats['avg_rating']:.2f}", f"{stats['total_votes']:,} Votes")
+    render_kpi(k4, "Average Rating", f"{stats['avg_rating']:.2f}", f"{stats['total_votes']:,} Votes")
     render_kpi(k5, "Geolocated", f"{stats['valid_coords_count']:,}", "Valid Coordinates")
 
     st.write("")
     # Quick Drill-Down to Explorer
     d_col1, d_col2 = st.columns([2, 1])
     drill_country = d_col1.selectbox("Drill-down into a Country", ["— Select Country —"] + sorted(df_all["country"].dropna().unique().tolist()), key="dash_drill_c")
-    if d_col2.button("Open in Explorer →", use_container_width=True, type="primary") and drill_country != "— Select Country —":
+    if d_col2.button("Open in Explorer", use_container_width=True, type="primary") and drill_country != "— Select Country —":
         st.session_state["exp_country"] = drill_country
         st.session_state["exp_city"] = "All"
         st.session_state["page"] = "Restaurant Explorer"
@@ -1052,19 +1051,19 @@ elif page == "Data Engineering Monitor":
 
     m1, m2, m3 = st.columns(3)
     m1.markdown(
-        f"<div class='medallion-stage' style='border-top-color:#F59E0B;'><b>🥉 BRONZE — Azure Blob</b><br>"
+        f"<div class='medallion-stage' style='border-top-color:#F59E0B;'><b>BRONZE — Azure Blob</b><br>"
         f"<span style='color:#94A3B8;'>Raw immutable CSV/Parquet</span><br><br>"
         f"<b>{int(latest['rows_ingested']):,} rows ingested</b></div>" if latest is not None else "<div class='medallion-stage'>Telemetry Unavailable</div>",
         unsafe_allow_html=True,
     )
     m2.markdown(
-        f"<div class='medallion-stage' style='border-top-color:#22D3EE;'><b>🥈 SILVER — MySQL</b><br>"
+        f"<div class='medallion-stage' style='border-top-color:#22D3EE;'><b>SILVER — MySQL</b><br>"
         f"<span style='color:#94A3B8;'>Cleaned & deduplicated</span><br><br>"
         f"<b>{int(latest['rows_silver']):,} valid · {int(latest['rows_quarantined']):,} quarantined</b></div>" if latest is not None else "<div class='medallion-stage'>Telemetry Unavailable</div>",
         unsafe_allow_html=True,
     )
     m3.markdown(
-        f"<div class='medallion-stage' style='border-top-color:#10B981;'><b>🥇 GOLD — MySQL</b><br>"
+        f"<div class='medallion-stage' style='border-top-color:#10B981;'><b>GOLD — MySQL</b><br>"
         f"<span style='color:#94A3B8;'>Indexed serving layer</span><br><br>"
         f"<b>Status: {html.escape(str(latest['status']))} ({latest['duration_sec']}s)</b></div>" if latest is not None else "<div class='medallion-stage'>Telemetry Unavailable</div>",
         unsafe_allow_html=True,
