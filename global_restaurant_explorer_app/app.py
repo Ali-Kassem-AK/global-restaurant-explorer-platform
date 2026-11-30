@@ -427,6 +427,8 @@ def build_plotly_map(
         center = {"lat": float(selected["latitude"]), "lon": float(selected["longitude"])}
         zoom = 12
 
+    if len(vdf) > 1500:
+        vdf = vdf.sort_values(by='rating', ascending=False).head(1500)
     fig = px.scatter_map(
         vdf,
         lat="latitude",

@@ -2,6 +2,7 @@ import json
 import math
 import os
 import re
+import time
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Literal, Optional, Tuple
 from urllib.parse import quote_plus
@@ -220,6 +221,8 @@ class RestaurantService:
     def __init__(self):
         self.engine: Optional[Engine] = self._init_db_engine()
         self.using_mysql = self.engine is not None
+        self._base_df_cache = None
+        self._base_df_ts = 0.0
 
     def _init_db_engine(self) -> Optional[Engine]:
         db_url = get_secret("DATABASE_URL")
@@ -271,7 +274,11 @@ class RestaurantService:
 
     def _get_base_df(self) -> pd.DataFrame:
         if self.using_mysql and self.engine is not None:
-            return pd.read_sql(text(self._GOLD_SEARCH_SELECT), self.engine)
+            now = time.time()
+            if self._base_df_cache is None or (now - self._base_df_ts) > 300:
+                self._base_df_cache = pd.read_sql(text(self._GOLD_SEARCH_SELECT), self.engine)
+                self._base_df_ts = now
+            return self._base_df_cache.copy()
         return pd.DataFrame(SAMPLE_RESTAURANTS)
 
     def get_filter_options(self) -> Dict[str, List[str]]:
@@ -311,8 +318,7 @@ class RestaurantService:
         }
 
     def search_restaurants(self, params: SearchParams, sort_by: str = "rating") -> pd.DataFrame:
-        if self.using_mysql and self.engine is not None:
-            return self._search_mysql(params, sort_by)
+        # Filter the 5-minute cached live MySQL Gold DataFrame for sub-second UI responsiveness
 
         df = self._get_base_df()
         if params.country and params.country != "All":
