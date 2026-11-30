@@ -9,6 +9,7 @@ Enforces strict non-destructive safety rules and schema preflight verification.
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -119,7 +120,14 @@ class DatabaseManager:
             url,
             pool_size=self.config.db_pool_size,
             pool_pre_ping=True,
-            connect_args={"connect_timeout": self.config.db_connect_timeout},
+            connect_args={
+                "connect_timeout": self.config.db_connect_timeout,
+                **(
+                    {"ssl": {"ca": os.getenv("DB_SSL_CA")} if os.getenv("DB_SSL_CA") else {"ssl": True}}
+                    if ("azure.com" in self.config.db_host or os.getenv("DB_SSL_REQUIRED", "").lower() == "true")
+                    else {}
+                ),
+            },
             future=True,
         )
 
