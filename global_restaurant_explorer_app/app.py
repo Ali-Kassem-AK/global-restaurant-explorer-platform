@@ -528,7 +528,7 @@ with st.sidebar:
             badge = f" ({len(st.session_state['journey_stops'])})"
 
         if st.button(
-            f"{ico}  {lbl}{badge}",
+            f"{lbl}{badge}",
             key=f"nav_{lbl}",
             use_container_width=True,
             type="primary" if st.session_state["page"] == lbl else "secondary",
