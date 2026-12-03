@@ -427,8 +427,6 @@ def build_plotly_map(
         center = {"lat": float(selected["latitude"]), "lon": float(selected["longitude"])}
         zoom = 12
 
-    if len(vdf) > 1500:
-        vdf = vdf.sort_values(by='rating', ascending=False).head(1500)
     fig = px.scatter_map(
         vdf,
         lat="latitude",
@@ -605,7 +603,10 @@ if page == "Global Map Hub":
     left_col, right_col = st.columns([1.85, 1.15], gap="large")
 
     with left_col:
-        st.caption(f"Displaying {len(map_df):,} matching restaurants.")
+        _lat = pd.to_numeric(map_df["latitude"], errors="coerce") if "latitude" in map_df.columns else pd.Series(dtype=float)
+        _lon = pd.to_numeric(map_df["longitude"], errors="coerce") if "longitude" in map_df.columns else pd.Series(dtype=float)
+        geo_count = int((_lat.between(-90, 90) & _lon.between(-180, 180) & ~((_lat == 0.0) & (_lon == 0.0))).sum()) if not map_df.empty else 0
+        st.caption(f"Displaying {geo_count:,} geolocated restaurants on the map ({len(map_df):,} total matches).")
         fig = build_plotly_map(
             map_df,
             tile_style=m_theme,
