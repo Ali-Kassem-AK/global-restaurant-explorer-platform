@@ -448,7 +448,15 @@ def build_plotly_map(
         zoom=zoom,
         height=height,
     )
-    fig.update_traces(marker=dict(size=9, opacity=0.88))
+    fig.update_traces(
+        marker=dict(size=9, opacity=0.88),
+        cluster=dict(
+            enabled=True,
+            maxzoom=13,
+            step=[10, 50, 200, 1000],
+            color=['#22D3EE', '#EAB308', '#F97316', '#EF4444'],
+        ),
+    )
 
     # Highlight selected restaurant marker
     if selected and is_valid_coord(selected.get("latitude"), selected.get("longitude")):
