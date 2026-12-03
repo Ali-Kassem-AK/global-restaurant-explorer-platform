@@ -398,7 +398,7 @@ def render_restaurant_card(row: Any, key_prefix: str, show_actions: bool = True)
 
 def build_plotly_map(
     df: pd.DataFrame,
-    tile_style: str = "Default Street Map",
+    tile_style: str = "CartoDB dark_matter",
     selected: Optional[Dict[str, Any]] = None,
     route_stops: Optional[List[Dict[str, Any]]] = None,
     height: int = 560,
@@ -414,47 +414,12 @@ def build_plotly_map(
     if vdf.empty:
         return None
 
-    # Separate exact same-building duplicate coordinates by ~13m so all 9,053 points stay distinct
-    dup_idx = vdf.groupby(['latitude', 'longitude']).cumcount()
-    dup_mask = dup_idx > 0
-    if dup_mask.any():
-        angles = dup_idx[dup_mask] * 2.399963229728653
-        radii = 0.00012 * (dup_idx[dup_mask] ** 0.5)
-        vdf.loc[dup_mask, 'latitude'] = vdf.loc[dup_mask, 'latitude'] + radii * angles.map(math.cos)
-        vdf.loc[dup_mask, 'longitude'] = vdf.loc[dup_mask, 'longitude'] + radii * angles.map(math.sin)
-
     style_map = {
-        "Default Street Map": "carto-voyager",
-        "Dark Mode": "carto-darkmatter",
-        "Light Minimal": "carto-positron",
+        "CartoDB dark_matter": "carto-darkmatter",
+        "CartoDB positron": "carto-positron",
         "OpenStreetMap": "open-street-map",
-        "Satellite (Real World)": "white-bg",
-        "Satellite + Labels": "white-bg",
-        "Terrain / Topographic": "white-bg",
     }
-    map_style = style_map.get(tile_style, "carto-voyager")
-    map_layers = []
-    if tile_style in ("Satellite (Real World)", "Satellite + Labels"):
-        map_layers.append({
-            "below": "traces",
-            "sourcetype": "raster",
-            "sourceattribution": "Esri World Imagery",
-            "source": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-        })
-        if tile_style == "Satellite + Labels":
-            map_layers.append({
-                "below": "traces",
-                "sourcetype": "raster",
-                "sourceattribution": "Esri Boundaries & Places",
-                "source": ["https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
-            })
-    elif tile_style == "Terrain / Topographic":
-        map_layers.append({
-            "below": "traces",
-            "sourcetype": "raster",
-            "sourceattribution": "Esri World Topographic Map",
-            "source": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"],
-        })
+    map_style = style_map.get(tile_style, "carto-darkmatter")
 
     center = None
     zoom = 3 if len(vdf) > 200 else 5
@@ -462,6 +427,8 @@ def build_plotly_map(
         center = {"lat": float(selected["latitude"]), "lon": float(selected["longitude"])}
         zoom = 12
 
+    if len(vdf) > 1500:
+        vdf = vdf.sort_values(by='rating', ascending=False).head(1500)
     fig = px.scatter_map(
         vdf,
         lat="latitude",
@@ -483,7 +450,7 @@ def build_plotly_map(
         zoom=zoom,
         height=height,
     )
-    fig.update_traces(marker=dict(size=7, opacity=0.82))
+    fig.update_traces(marker=dict(size=9, opacity=0.88))
 
     # Highlight selected restaurant marker
     if selected and is_valid_coord(selected.get("latitude"), selected.get("longitude")):
@@ -517,7 +484,6 @@ def build_plotly_map(
 
     fig.update_layout(
         map_style=map_style,
-        map_layers=map_layers,
         margin=dict(l=0, r=0, t=0, b=0),
         paper_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, sans-serif", color="#E2E8F0"),
@@ -610,7 +576,7 @@ if page == "Global Map Hub":
         m_city = f2.selectbox("City", ["All"] + cached_cities(service, m_country, st.session_state["cache_bust"]), key="hub_city")
         m_cuisines = f3.multiselect("Cuisines", opts["cuisines"], key="hub_cuisines")
         m_rating = f4.slider("Min Rating", 0.0, 5.0, 0.0, 0.1, key="hub_rating")
-        m_theme = f5.selectbox("Map Theme", ["Default Street Map", "Satellite (Real World)", "Satellite + Labels", "Terrain / Topographic", "Dark Mode", "Light Minimal", "OpenStreetMap"], key="hub_theme")
+        m_theme = f5.selectbox("Map Theme", ["CartoDB dark_matter", "CartoDB positron", "OpenStreetMap"], key="hub_theme")
 
         s1, s2, s3 = st.columns([2, 1.2, 1.2])
         m_search = s1.text_input("Search Restaurant Name", placeholder="e.g. Dishoom, Zuma, Kazoku...", key="hub_name")
@@ -639,10 +605,7 @@ if page == "Global Map Hub":
     left_col, right_col = st.columns([1.85, 1.15], gap="large")
 
     with left_col:
-        _lat = pd.to_numeric(map_df["latitude"], errors="coerce") if "latitude" in map_df.columns else pd.Series(dtype=float)
-        _lon = pd.to_numeric(map_df["longitude"], errors="coerce") if "longitude" in map_df.columns else pd.Series(dtype=float)
-        geo_count = int((_lat.between(-90, 90) & _lon.between(-180, 180) & ~((_lat == 0.0) & (_lon == 0.0))).sum()) if not map_df.empty else 0
-        st.caption(f"Displaying {geo_count:,} geolocated restaurants on the map ({len(map_df):,} total matches).")
+        st.caption(f"Displaying {len(map_df):,} matching restaurants.")
         fig = build_plotly_map(
             map_df,
             tile_style=m_theme,
