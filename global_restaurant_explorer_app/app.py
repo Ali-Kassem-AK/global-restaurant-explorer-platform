@@ -414,6 +414,15 @@ def build_plotly_map(
     if vdf.empty:
         return None
 
+    # Separate exact same-building duplicate coordinates by ~13m so all 9,053 points stay distinct
+    dup_idx = vdf.groupby(['latitude', 'longitude']).cumcount()
+    dup_mask = dup_idx > 0
+    if dup_mask.any():
+        angles = dup_idx[dup_mask] * 2.399963229728653
+        radii = 0.00012 * (dup_idx[dup_mask] ** 0.5)
+        vdf.loc[dup_mask, 'latitude'] = vdf.loc[dup_mask, 'latitude'] + radii * angles.map(math.cos)
+        vdf.loc[dup_mask, 'longitude'] = vdf.loc[dup_mask, 'longitude'] + radii * angles.map(math.sin)
+
     style_map = {
         "Default Street Map": "carto-voyager",
         "Dark Mode": "carto-darkmatter",
@@ -474,15 +483,7 @@ def build_plotly_map(
         zoom=zoom,
         height=height,
     )
-    fig.update_traces(
-        marker=dict(size=9, opacity=0.88),
-        cluster=dict(
-            enabled=True,
-            maxzoom=13,
-            step=[10, 50, 200, 1000],
-            color=['#22D3EE', '#EAB308', '#F97316', '#EF4444'],
-        ),
-    )
+    fig.update_traces(marker=dict(size=7, opacity=0.82))
 
     # Highlight selected restaurant marker
     if selected and is_valid_coord(selected.get("latitude"), selected.get("longitude")):
