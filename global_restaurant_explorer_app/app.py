@@ -550,6 +550,7 @@ with st.sidebar:
         st.markdown('<div class="status-chip st-warn">AI: Rule-Based Fallback</div>', unsafe_allow_html=True)
 
     if st.button("Refresh Cache", key="btn_refresh_cache", use_container_width=True):
+        service._base_df_cache = None
         st.session_state["cache_bust"] += 1
         st.rerun()
 
