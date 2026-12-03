@@ -551,6 +551,7 @@ with st.sidebar:
 
     if st.button("Refresh Cache", key="btn_refresh_cache", use_container_width=True):
         service._base_df_cache = None
+        st.cache_data.clear()
         st.session_state["cache_bust"] += 1
         st.rerun()
 
